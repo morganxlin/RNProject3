@@ -1,6 +1,7 @@
 // src/app/create.js  (the Create tab)
-// Lets the user build a tidbit out of blocks (text, photo, song, link),
-// pick Private or Friends, and post it.
+// Lets the user give a tidbit a title, build it out of blocks (text, photo, song, link),
+// pick Public / Followers / Just me, and post it.
+// Morgan's schema allows one tidbit per user per day.
 //
 // Needs: npx expo install expo-image-picker
 
@@ -15,8 +16,9 @@ import { createTidbit } from '@/lib/tidbits';
 import { BottomTabInset } from '@/constants/theme';
 
 export default function CreateTidbitScreen() {
+  const [title, setTitle] = useState('');
   const [blocks, setBlocks] = useState([]);
-  const [visibility, setVisibilityChoice] = useState('private'); // private by default
+  const [visibility, setVisibilityChoice] = useState('private'); // 'public', 'followers', or 'private'
   const [posting, setPosting] = useState(false);
 
   // ----- adding blocks -----
@@ -44,7 +46,7 @@ export default function CreateTidbitScreen() {
       quality: 0.7,
     });
     if (!result.canceled) {
-      setBlocks([...blocks, { type: 'photo', uri: result.assets[0].uri }]);
+      setBlocks([...blocks, { type: 'photo', uri: result.assets[0].uri, caption: '' }]);
     }
   }
 
@@ -73,6 +75,10 @@ export default function CreateTidbitScreen() {
   }
 
   async function post() {
+    if (title.trim() === '') {
+      Alert.alert('Missing title', 'Give your tidbit a title.');
+      return;
+    }
     const filledBlocks = blocks.filter((block) => !blockIsEmpty(block));
     if (filledBlocks.length === 0) {
       Alert.alert('Empty tidbit', 'Add at least one thing before posting.');
@@ -81,7 +87,8 @@ export default function CreateTidbitScreen() {
 
     setPosting(true);
     try {
-      await createTidbit(filledBlocks, visibility);
+      await createTidbit(title.trim(), filledBlocks, visibility);
+      setTitle('');
       setBlocks([]);
       setVisibilityChoice('private');
       Alert.alert('Posted!');
@@ -98,6 +105,14 @@ export default function CreateTidbitScreen() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: BottomTabInset + 40 }}>
       <Text style={styles.heading}>New Tidbit</Text>
+
+      <TextInput
+        style={[styles.input, styles.titleInput]}
+        placeholder="Title (required)"
+        maxLength={120}
+        value={title}
+        onChangeText={setTitle}
+      />
 
       {blocks.map(function (block, index) {
         return (
@@ -120,7 +135,11 @@ export default function CreateTidbitScreen() {
             ) : null}
 
             {block.type === 'photo' ? (
-              <Image source={{ uri: block.uri }} style={styles.photo} />
+              <View>
+                <Image source={{ uri: block.uri }} style={styles.photo} />
+                <TextInput style={[styles.input, { marginTop: 6 }]} placeholder="Caption (optional)"
+                  value={block.caption} onChangeText={(value) => updateBlock(index, 'caption', value)} />
+              </View>
             ) : null}
 
             {block.type === 'song' ? (
@@ -165,10 +184,16 @@ export default function CreateTidbitScreen() {
           <Text>🔒 Just me</Text>
         </Pressable>
         <Pressable
-          style={[styles.choice, visibility === 'friends' ? styles.choiceSelected : null]}
-          onPress={() => setVisibilityChoice('friends')}
+          style={[styles.choice, visibility === 'followers' ? styles.choiceSelected : null]}
+          onPress={() => setVisibilityChoice('followers')}
         >
-          <Text>👥 Friends</Text>
+          <Text>👥 Followers</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.choice, visibility === 'public' ? styles.choiceSelected : null]}
+          onPress={() => setVisibilityChoice('public')}
+        >
+          <Text>🌍 Public</Text>
         </Pressable>
       </View>
 
@@ -183,6 +208,7 @@ export default function CreateTidbitScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#fafafa', padding: 12 },
   heading: { fontSize: 24, fontWeight: 'bold', marginBottom: 12 },
+  titleInput: { fontSize: 18, marginBottom: 12 },
   subheading: { fontSize: 16, fontWeight: '600', marginTop: 16, marginBottom: 4 },
   blockBox: {
     backgroundColor: 'white', borderRadius: 10, padding: 10, marginBottom: 10,

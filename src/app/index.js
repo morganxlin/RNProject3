@@ -1,5 +1,5 @@
 // src/app/index.js  (the Home tab)
-// Shows the home feed: your tidbits + friends' shared tidbits, newest first.
+// Shows the home feed: my tidbits + public tidbits + followers-only tidbits from people I follow.
 // Pull down to refresh.
 
 import { useState, useEffect } from 'react';
@@ -10,9 +10,16 @@ import TidbitCard from '@/components/TidbitCard';
 import { getHomeFeed, setVisibility } from '@/lib/tidbits';
 import { BottomTabInset } from '@/constants/theme';
 
-// Set this to true to see the screen with fake tidbits
-// BEFORE the database / login is ready. Set back to false when it is.
+// true = show sample tidbits (copied from Morgan's sample data) instead of the real database
+// TODO(plug-in): set to false once Supabase + login are connected
 const USE_SAMPLE_DATA = true;
+
+// public -> followers -> private -> public ...
+function nextVisibility(current) {
+  if (current === 'public') return 'followers';
+  if (current === 'followers') return 'private';
+  return 'public';
+}
 
 export default function HomeFeedScreen() {
   const [tidbits, setTidbits] = useState([]);
@@ -46,13 +53,23 @@ export default function HomeFeedScreen() {
     loadFeed();
   }
 
-  async function toggleVisibility(tidbit) {
-    let newVisibility = 'private';
-    if (tidbit.visibility === 'private') {
-      newVisibility = 'friends';
+  async function changeVisibility(tidbit) {
+    const newVisibility = nextVisibility(tidbit.visibility);
+
+    // Sample mode: just change it on screen so the demo works
+    if (USE_SAMPLE_DATA) {
+      const updated = tidbits.map(function (t) {
+        if (t.tidbit_id === tidbit.tidbit_id) {
+          return { ...t, visibility: newVisibility };
+        }
+        return t;
+      });
+      setTidbits(updated);
+      return;
     }
+
     try {
-      await setVisibility(tidbit.id, newVisibility);
+      await setVisibility(tidbit.tidbit_id, newVisibility);
       loadFeed();
     } catch (error) {
       setErrorMessage(error.message);
@@ -77,14 +94,14 @@ export default function HomeFeedScreen() {
 
       <FlatList
         data={tidbits}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item) => String(item.tidbit_id)}
         renderItem={function ({ item }) {
-          // TODO(plug-in): only show the private/friends toggle on YOUR OWN tidbits.
-          // Once Morgan's login is ready, compare item.user_id to the logged-in user's id.
+          // TODO(plug-in): only show the visibility button on MY OWN tidbits.
+          // Once login works, compare item.user_id to getMyUserId() from '@/lib/tidbits'.
           return (
             <TidbitCard
               tidbit={item}
-              onToggleVisibility={() => toggleVisibility(item)}
+              onChangeVisibility={() => changeVisibility(item)}
               footer={null} // TODO(plug-in): Angel's comments/reactions component goes here
             />
           );
@@ -94,32 +111,52 @@ export default function HomeFeedScreen() {
         ListEmptyComponent={
           <Text style={styles.empty}>No tidbits yet. Post one or follow some friends!</Text>
         }
-        contentContainerStyle = {{ paddingBottom: BottomTabInset + 16}}
+        contentContainerStyle={{ paddingBottom: BottomTabInset + 16 }}
       />
     </SafeAreaView>
   );
 }
 
-// Fake data shaped exactly like what getHomeFeed() returns
+// Sample tidbits from Morgan's platforms_db.sql, shaped exactly like what getHomeFeed() returns
 const SAMPLE_TIDBITS = [
   {
-    id: 1,
-    visibility: 'friends',
-    created_at: '2026-12-01T15:00:00Z',
-    profiles: { username: 'morgan' },
-    content_blocks: [
-      { id: 1, block_type: 'text', text_body: 'Finally finished my problem set 😮‍💨' },
-      { id: 2, block_type: 'song', url: 'https://open.spotify.com', title: 'Song I have on repeat', artist: 'Some Band' },
+    tidbit_id: 5, user_id: 1, title: 'Rainy afternoon in', tidbit_date: '2026-12-02',
+    visibility: 'followers', mood: 'cozy',
+    users: { username: 'morgan', display_name: 'Morgan Lin' },
+    content: [
+      { position: 1, content_type: { type_name: 'photo' }, body: 'Rain on the window, blanket on the couch.',
+        media_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Raindrops_on_car_window_in_evening_sun.jpg/960px-Raindrops_on_car_window_in_evening_sun.jpg' },
     ],
   },
   {
-    id: 2,
-    visibility: 'private',
-    created_at: '2026-11-30T20:00:00Z',
-    profiles: { username: 'jaden' },
-    content_blocks: [
-      { id: 3, block_type: 'text', text_body: 'Note to self: start the project earlier next time' },
-      { id: 4, block_type: 'link', url: 'https://supabase.com/docs', title: 'Supabase docs' },
+    tidbit_id: 4, user_id: 1, title: "Grandma's dumplings", tidbit_date: '2026-12-01',
+    visibility: 'public', mood: 'nostalgic',
+    users: { username: 'morgan', display_name: 'Morgan Lin' },
+    content: [
+      { position: 1, content_type: { type_name: 'photo' }, body: null,
+        media_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Chinese_dumplings_%28Jiaozi%29_%282196005904%29.jpg/960px-Chinese_dumplings_%28Jiaozi%29_%282196005904%29.jpg' },
+      { position: 2, content_type: { type_name: 'text' }, body: 'Pork and chive, folded the way she taught me.', media_url: null },
+      { position: 3, content_type: { type_name: 'rating' }, body: '10/10', media_url: null },
+    ],
+  },
+  {
+    tidbit_id: 9, user_id: 3, title: 'Booked flights to Lisbon', tidbit_date: '2026-11-29',
+    visibility: 'public', mood: 'thrilled',
+    users: { username: 'leyla', display_name: 'Leyla Dickinson' },
+    content: [
+      { position: 1, content_type: { type_name: 'photo' }, body: 'Leaving in March!',
+        media_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Tram_28_Lisbon_Portuguese.jpg/960px-Tram_28_Lisbon_Portuguese.jpg' },
+      { position: 2, content_type: { type_name: 'link' }, body: 'Things to see in Lisbon', media_url: 'https://en.wikipedia.org/wiki/Lisbon' },
+    ],
+  },
+  {
+    tidbit_id: 6, user_id: 2, title: 'Found this at a record store', tidbit_date: '2026-11-26',
+    visibility: 'public', mood: 'excited',
+    users: { username: 'leena', display_name: 'Leena Fadul' },
+    content: [
+      { position: 1, content_type: { type_name: 'song' }, body: 'Here Comes the Sun - The Beatles',
+        media_url: 'https://embed.music.apple.com/us/album/here-comes-the-sun/1441164426?i=1441164589' },
+      { position: 2, content_type: { type_name: 'text' }, body: 'Vinyl find of the year.', media_url: null },
     ],
   },
 ];

@@ -160,12 +160,12 @@ const SAMPLE_TIDBITS = [
   },
 
   {
-    tidbit_id: 6, user_id: 2, title: 'NBA game', tidbit_date: '2026-12-08',
+    tidbit_id: 3, user_id: 2, title: 'NBA game', tidbit_date: '2026-12-08',
     visibility: 'public', mood: 'Excited',
     users: { username: 'DT', display_name: 'Derry Thompson' },
     content: [
       { position: 1, content_type: { type_name: 'Photo' }, body: 'Curry is back',
-        media_url: 'https://x.com/theScore/status/2130149037667917921/photo/1' },
+        media_url: '' },
       { position: 2, content_type: { type_name: 'text' }, body: 'Curry greatest PG of all time.', media_url:null },
     ],
   }  

@@ -141,7 +141,7 @@ const SAMPLE_TIDBITS = [
   },
   {
     tidbit_id: 9, user_id: 3, title: '', tidbit_date: '2026-11-29',
-    visibility: 'public', mood: 'thrilled',
+    visibility: 'public', mood: 'Tired',
     users: { username: 'Angel', display_name: 'Angel Hernandez' },
     content: [
       { position: 1, content_type: { type_name: 'photo' }, body: 'It is gonna be fun having to relearn all of this',

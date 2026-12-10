@@ -158,6 +158,17 @@ const SAMPLE_TIDBITS = [
       { position: 2, content_type: { type_name: 'text' }, body: 'Vinyl find of the year.', media_url: null },
     ],
   },
+
+  {
+    tidbit_id: 6, user_id: 2, title: 'Found this at a record store', tidbit_date: '2026-12-08',
+    visibility: 'public', mood: 'Angry',
+    users: { username: 'DT', display_name: 'Derry Thompson' },
+    content: [
+      { position: 1, content_type: { type_name: 'Photo' }, body: 'Knicks vs Bucks',
+        media_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWlqzjsuuJ6x4b-h4spfHWHAkMdzjJT8Odl2Az9pSvLA&s=10' },
+      { position: 2, content_type: { type_name: 'text' }, body: 'Vinyl find of the year.', media_url: null },
+    ],
+  }  
 ];
 
 const styles = StyleSheet.create({

@@ -161,12 +161,12 @@ const SAMPLE_TIDBITS = [
 
   {
     tidbit_id: 6, user_id: 2, title: 'NBA game', tidbit_date: '2026-12-08',
-    visibility: 'public', mood: 'Angry',
+    visibility: 'public', mood: 'Excited',
     users: { username: 'DT', display_name: 'Derry Thompson' },
     content: [
-      { position: 1, content_type: { type_name: 'Photo' }, body: 'Knicks vs Bucks',
-        media_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWlqzjsuuJ6x4b-h4spfHWHAkMdzjJT8Odl2Az9pSvLA&s=10' },
-      { position: 2, content_type: { type_name: 'text' }, body: 'The New york Knicks Lost.' },
+      { position: 1, content_type: { type_name: 'Photo' }, body: 'Curry is back',
+        media_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQNzQUYwT2KRh2AKZm-SiWWzQSL7yOiSwSUOeRK8HnA8Q&s=10' },
+      { position: 2, content_type: { type_name: 'text' }, body: 'Curry greatest PG of all time.' },
     ],
   }  
 ];

@@ -165,7 +165,7 @@ const SAMPLE_TIDBITS = [
     users: { username: 'DT', display_name: 'Derry Thompson' },
     content: [
       { position: 1, content_type: { type_name: 'Photo' }, body: 'Knicks vs Bucks',
-        media_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWlqzjsuuJ6x4b-h4spfHWHAkMdzjJT8Odl2Az9pSvLA&s=10' },
+        media_url: 'https://imgs.search.brave.com/N17Wc0UmKrchF8p8mBZacwt1LhXlz_YpN1hLrPKtk0g/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9zLnlp/bWcuY29tL2xvL215/c3RlcmlvL2FwaS9k/YjcyZDUxNTk0NjRk/ZDU5MGY3NDM0MzFm/MzdkZjU4MmVlZTZj/ZjI1MjY1MTQ0MGQy/Nzc0ZWU4NWNlN2Mw/MTgzL2xpZ2h0eWVh/cl9uZXR3b3JrYXBp/L3Jlc2l6ZWZpbGxf/dzEwMjRfaDY4Mjtx/dWFsaXR5XzgwO2Zv/cm1hdF93ZWJwL2h0/dHBzOi8vbWVkaWEu/emVuZnMuY29tL2Vu/L255X3Bvc3Rfc3Bv/cnRzX2FydGljbGVz/XzM4OS9jNjdiMGNh/Nzg3ZTIyZDk5NzM4/MmU3MTI5YzkzZmFj/MS5qcGc' },
       { position: 2, content_type: { type_name: 'text' }, body: 'The New york Knicks Lost.' },
     ],
   }  

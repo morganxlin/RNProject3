@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { router, useFocusEffect } from 'expo-router';
-import { Action, journal, colors } from '@/components/Journal';
+import { Action, colors, Doodle, Grain, hand, journal, serif, Slogan, Sticker, Torn, Wordmark } from '@/components/Journal';
 import AuthScreen from '@/components/AuthScreen';
 import FeedScreen from '@/components/FeedScreen';
 import { useSession } from '@/lib/auth';
-import { errorMessage, getTodaysPrompt, signOut } from '@/lib/tidbits';
+import { getTodaysPrompt } from '@/lib/tidbits';
 
 export default function Index() {
   const session = useSession();
@@ -18,41 +18,43 @@ export default function Index() {
     return ()=>{active=false;};
   },[]));
   const [showAuth, setShowAuth] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const [error, setError] = useState('');
-
-  async function handleSignOut() {
-    setError('');
-    setSigningOut(true);
-    try {
-      await signOut();
-    } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
+      <Grain />
       {session === undefined ? (
         <ActivityIndicator style={styles.loading} size="large" />
       ) : showAuth && !session ? (
         <AuthScreen onCancel={() => setShowAuth(false)} onSignedIn={() => setShowAuth(false)} />
       ) : (
         <>
-          <View style={{paddingHorizontal:16,paddingTop:12}}><Text style={journal.heading}>Tidbits</Text>
-          {!!prompt && <Text style={{backgroundColor:colors.lavender,padding:10,borderRadius:12,marginTop:6}}>Today’s prompt · {prompt.prompt_text}</Text>}
-          {prompt && <Action label="Answer today’s prompt" onPress={()=>router.navigate({pathname:'/create',params:{promptId:String(prompt.prompt_id),question:prompt.prompt_text}})}/>}</View>
-          <Pressable
-            style={styles.action}
-            accessibilityRole="button"
-            disabled={signingOut}
-            onPress={session ? handleSignOut : () => setShowAuth(true)}
-          >
-            <Text style={styles.label}>{session ? 'Sign out' : "Sign in to see friends’ tidbits"}</Text>
-          </Pressable>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <View style={styles.masthead}>
+            <View style={styles.top}>
+              {/* On the web the tab bar already carries the wordmark */}
+              {Platform.OS === 'web' ? <View style={{flex:1,paddingRight:12}}><Slogan /></View> : <View>
+                <Wordmark size={34} />
+                <Doodle glyph="✿" color={colors.rose} size={18} tilt={-14} style={{position:'absolute',right:-24,top:0}} />
+              </View>}
+              <Sticker label="New tidbit" tilt={3} color={colors.rose} onPress={() => router.navigate('/create')}>
+                <Text style={styles.sticker}>＋ New</Text>
+              </Sticker>
+            </View>
+            {Platform.OS !== 'web' && <Slogan />}
+            {!!prompt && <Pressable accessibilityRole="button" accessibilityLabel={'Answer today’s prompt: '+prompt.prompt_text} style={styles.prompt}
+              onPress={()=>router.navigate({pathname:'/create',params:{promptId:String(prompt.prompt_id),question:prompt.prompt_text}})}>
+              <View style={styles.promptBody}>
+                <View style={styles.top}>
+                  <Text style={journal.note}>✦ today’s prompt</Text>
+                  <Text style={journal.link}>Answer</Text>
+                </View>
+                <Text style={styles.promptText}>{prompt.prompt_text}</Text>
+              </View>
+              <Torn />
+            </Pressable>}
+            {!session && <View style={{alignSelf:'flex-end'}}>
+              <Action quiet label="Sign in to see friends’ tidbits" onPress={() => setShowAuth(true)} />
+            </View>}
+          </View>
           <FeedScreen key={session?.user.id ?? 'guest'} signedIn={!!session} />
         </>
       )}
@@ -63,7 +65,10 @@ export default function Index() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor:colors.background },
   loading: { flex: 1 },
-  action: { padding: 12 },
-  label: { textAlign: 'center', color: '#555' },
-  error: { color: '#b00020', marginHorizontal: 12 },
+  masthead: { paddingHorizontal: 18, paddingTop: 6, gap: 2, maxWidth: 672, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sticker: { fontFamily: hand, fontSize: 20, color: colors.ink },
+  prompt: { backgroundColor: colors.butter, marginTop: 6, marginRight: 14, transform: [{ rotate: '-0.8deg' }] },
+  promptBody: { paddingHorizontal: 14, paddingTop: 2, paddingBottom: 4 },
+  promptText: { fontFamily: serif, fontSize: 17, lineHeight: 23, color: colors.ink },
 });

@@ -1,6 +1,8 @@
 // components/AuthScreen.tsx — simple email + password sign in / sign up.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { colors, hand, journal, Slogan, Wordmark } from './Journal';
 import { errorMessage, signIn, signUp } from '../lib/tidbits';
 
 export default function AuthScreen({ onCancel, onSignedIn }: {
@@ -42,13 +44,13 @@ export default function AuthScreen({ onCancel, onSignedIn }: {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Tidbits</Text>
-      <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" autoComplete="email"
+      <View style={{alignItems:'center',gap:8,marginBottom:16}}><View><Wordmark size={56} /></View><Slogan /></View>
+      <TextInput style={styles.input} placeholderTextColor={colors.soft} placeholder="Email" autoCapitalize="none" keyboardType="email-address" autoComplete="email"
         value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Password (6+ characters)" secureTextEntry autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
+      <TextInput style={styles.input} placeholderTextColor={colors.soft} placeholder="Password (6+ characters)" secureTextEntry autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
         value={password} onChangeText={setPassword} />
       {mode === 'signUp' && (
-        <TextInput style={styles.input} placeholder="Username (optional)" autoCapitalize="none"
+        <TextInput style={styles.input} placeholderTextColor={colors.soft} placeholder="Username (optional)" autoCapitalize="none"
           value={username} maxLength={30} onChangeText={setUsername} />
       )}
       <Pressable style={[styles.button, busy && { opacity: 0.5 }]} onPress={submit} accessibilityRole="button" disabled={busy || !email.trim() || !password}>
@@ -75,11 +77,13 @@ export default function AuthScreen({ onCancel, onSignedIn }: {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 32, fontWeight: '700', textAlign: 'center', marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 12, fontSize: 16 },
-  button: { backgroundColor: '#222', padding: 14, borderRadius: 10, alignItems: 'center' },
-  buttonText: { color: 'white', fontWeight: '600', fontSize: 16 },
-  error: { color: '#b00020', textAlign: 'center' },
-  link: { textAlign: 'center', color: '#555', marginTop: 8 },
+  container: { flexGrow: 1, justifyContent: 'center', padding: 28, gap: 14, maxWidth: 440, width: '100%', alignSelf: 'center' },
+  input: journal.input,
+  button: {
+    backgroundColor: colors.ink, padding: 12, alignItems: 'center', marginTop: 10, transform: [{ rotate: '-0.6deg' }],
+    borderTopLeftRadius: 3, borderTopRightRadius: 10, borderBottomRightRadius: 3, borderBottomLeftRadius: 9,
+  },
+  buttonText: { color: colors.paper, fontFamily: hand, fontSize: 20 },
+  error: { ...journal.error, textAlign: 'center' },
+  link: { ...journal.quiet, textAlign: 'center', marginTop: 6 },
 });

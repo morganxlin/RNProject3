@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AuthScreen from '@/components/AuthScreen';
-import { Action, journal } from '@/components/Journal';
+import { Action, Grain, journal, serif, colors } from '@/components/Journal';
 import TidbitCard from '@/components/TidbitCard';
 import { useSession } from '@/lib/auth';
 import { errorMessage, forgetPick, getMyProfile, getWeeklyFavorites, type WeeklyFavorite } from '@/lib/tidbits';
@@ -65,21 +65,22 @@ function Picks({week}: {week?: string}) {
   }
 
   return <SafeAreaView style={journal.screen}>
+    <Grain />
     <FlatList data={rows} keyExtractor={pick => String(pick.favorite_id)}
       ListHeaderComponent={<View style={journal.panel}>
         <View style={journal.row}><Action label="Back" onPress={goBack} /></View>
         <Text style={journal.heading}>Weekly favorites</Text>
         {!!error && <><Text style={journal.error}>{error}</Text><Action label="Retry" onPress={()=>setRetry(!retry)} /></>}
       </View>}
-      ListEmptyComponent={loading ? <ActivityIndicator /> : !error ? <Text style={{margin:16}}>No weekly favorites saved{week ? ' for this week' : ''} yet.</Text> : undefined}
+      ListEmptyComponent={loading ? <ActivityIndicator /> : !error ? <Text style={[journal.note,{margin:18}]}>No weekly favorites saved{week ? ' for this week' : ''} yet.</Text> : undefined}
       renderItem={({item,index})=><View>
-        {rows[index-1]?.week_start_date !== item.week_start_date && <Text style={{fontSize:22,fontWeight:'600',margin:12}}>Week of {item.week_start_date}</Text>}
-        <View style={{marginHorizontal:16,gap:4}}>
-          <Text style={{fontWeight:'700'}}>{item.category?.category_name}</Text>
-          {!!item.note && <Text>{item.note}</Text>}
+        {rows[index-1]?.week_start_date !== item.week_start_date && <Text accessibilityRole="header" style={{fontFamily:serif,fontStyle:'italic',fontSize:20,color:colors.ink,marginHorizontal:18,marginTop:18}}>Week of {item.week_start_date}</Text>}
+        <View style={{marginHorizontal:18,marginTop:10,gap:2}}>
+          <Text style={journal.note}>★ {item.category?.category_name}</Text>
+          {!!item.note && <Text style={journal.text}>{item.note}</Text>}
         </View>
-        {item.tidbit ? <TidbitCard tidbit={item.tidbit} /> : <Text style={{margin:16}}>Post unavailable</Text>}
-        <View style={[journal.row,{margin:12}]}><Action label="Remove favorite" disabled={removing!==undefined} onPress={()=>remove(item.favorite_id)}/></View>
+        {item.tidbit ? <TidbitCard tidbit={item.tidbit} /> : <Text style={[journal.note,{margin:18}]}>Post unavailable</Text>}
+        <View style={[journal.row,{marginHorizontal:18}]}><Action quiet label="Remove favorite" disabled={removing!==undefined} onPress={()=>remove(item.favorite_id)}/></View>
       </View>}/>
   </SafeAreaView>;
 }

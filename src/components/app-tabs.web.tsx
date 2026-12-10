@@ -7,12 +7,10 @@ import {
   TabListProps,
 } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
-import { Pressable, View, StyleSheet } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Pressable, View, StyleSheet, Text } from 'react-native';
 
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { colors, hand, Wordmark } from './Journal';
 
 export default function AppTabs() {
   return (
@@ -36,70 +34,29 @@ export default function AppTabs() {
 
 export function TabButton({ children, isFocused, ref, ...props }: TabTriggerSlotProps) {
   return (
-    <Pressable {...props} ref={ref as ComponentProps<typeof Pressable>['ref']} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable {...props} ref={ref as ComponentProps<typeof Pressable>['ref']} style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
+      {isFocused && <View aria-hidden style={styles.marker} />}
+      <Text style={[styles.tabText, isFocused && { color: colors.ink }]}>{children}</Text>
     </Pressable>
   );
 }
 
 export function CustomTabList(props: TabListProps) {
-
-
   return (
     <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Tidbits
-        </ThemedText>
-
+      <View style={styles.innerContainer}>
+        <View style={{ marginRight: 'auto' }}><Wordmark size={26} /></View>
         {props.children}
-
-
-      </ThemedView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
-    width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
-  },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
-  },
+  tabListContainer: { width: '100%', backgroundColor: colors.background, alignItems: 'center', paddingHorizontal: 18, paddingVertical: 6 },
+  innerContainer: { flexDirection: 'row', alignItems: 'center', gap: 18, width: '100%', maxWidth: 636 },
+  tab: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 },
+  tabText: { fontFamily: hand, fontSize: 20, color: colors.soft },
+  marker: { position: 'absolute', left: -2, right: -2, bottom: 9, height: 9, backgroundColor: colors.lavender, transform: [{ rotate: '-2deg' }] },
+  pressed: { opacity: 0.6 },
 });

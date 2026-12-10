@@ -1,11 +1,11 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Discussion } from './Discussion';
 import { Friends } from './Friends';
 import { WeeklyPick } from './WeeklyPick';
-import { Action, colors, journal } from './Journal';
+import { Action, journal } from './Journal';
 import TidbitCard from '@/components/TidbitCard';
 import { BottomTabInset } from '@/constants/theme';
 import { withSampleTidbits } from '@/lib/sample-tidbits';
@@ -69,25 +69,22 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
 
   return (
     <>
-      <Pressable style={styles.newButton} onPress={() => router.navigate('/create')}>
-        <Text style={styles.newButtonText}>+ New Tidbit</Text>
-      </Pressable>
-
       {error ? (
         <Pressable onPress={load} accessibilityRole="button">
-          <Text style={styles.error}>{error} Tap to retry.</Text>
+          <Text accessibilityRole="alert" style={styles.error}>{error} Tap to retry.</Text>
         </Pressable>
       ) : null}
 
-      <View style={[journal.row,{paddingHorizontal:12,paddingBottom:8}]}>{(['Everyone','Following','Find friends'] as const).map(label=><Action key={label} label={(mode===label?'✓ ':'')+label} onPress={()=>{if(label!==mode){request.current?.abort();setTidbits([]);setMode(label);}}}/>)}</View>
+      <View style={[journal.row,{flexWrap:'nowrap',paddingHorizontal:18,maxWidth:672,width:'100%',alignSelf:'center'}]}>{(['Everyone','Following','Find friends'] as const).map(label=><Action key={label} quiet={mode!==label} label={label} onPress={()=>{if(label!==mode){request.current?.abort();setTidbits([]);setMode(label);}}}/>)}</View>
       {mode==='Find friends' ? <Friends viewer={myUserId}/> : <FlatList
         data={tidbits}
         keyExtractor={(item) => String(item.tidbit_id)}
         renderItem={({ item }) => (
           <TidbitCard
             tidbit={item}
-            footer={item.tidbit_id>0 && <View>{!!myUserId && <WeeklyPick post={item} viewer={myUserId}/>}<Discussion id={item.tidbit_id} owner={item.user_id} viewer={myUserId} reload={load}/></View> }
-            onChangeVisibility={item.user_id === myUserId && !saving ? () => changeVisibility(item) : undefined}
+            footer={item.tidbit_id>0 && <Discussion id={item.tidbit_id} owner={item.user_id} viewer={myUserId} reload={load}
+              star={!!myUserId && <WeeklyPick post={item} viewer={myUserId}/>}
+              onChangeVisibility={item.user_id === myUserId && !saving ? () => changeVisibility(item) : undefined}/>}
           />
         )}
         refreshing={loading}
@@ -107,14 +104,6 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', marginTop: 40 },
-  newButton: {
-    backgroundColor: colors.ink,
-    margin: 12,
-    padding: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  newButtonText: { color: 'white', fontWeight: 'bold', fontSize: 16 },
-  error: { color: '#b00020', marginHorizontal: 12 },
-  empty: { textAlign: 'center', color: '#888', marginTop: 40 },
+  error: { ...journal.error, marginHorizontal: 18 },
+  empty: { ...journal.note, textAlign: 'center', marginTop: 40 },
 });

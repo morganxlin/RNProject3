@@ -1,5 +1,7 @@
 import { View, Text, Image, Pressable, Linking, StyleSheet } from 'react-native';
 
+import { router } from 'expo-router';
+import { colors, serif } from './Journal';
 import { embedUrl } from '@/lib/music-embed';
 import SongPlayer from './SongPlayer';
 import { provider, readSong } from '@/lib/music';
@@ -23,7 +25,7 @@ export default function TidbitCard({ tidbit, onChangeVisibility, footer }: {
     <View style={styles.card}>
       {/* Top row: name and date */}
       <View style={styles.header}>
-        <Text style={styles.username}>{name}</Text>
+        <Pressable disabled={tidbit.user_id < 1} accessibilityRole="button" onPress={()=>router.navigate({pathname:'/profile',params:{id:String(tidbit.user_id)}})}><Text style={styles.username}>{name}</Text></Pressable>
         <Text style={styles.date}>{tidbit.tidbit_date}</Text>
       </View>
       <Text style={styles.visibility}>
@@ -104,19 +106,19 @@ function Block({ block }: { block: ContentBlock }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'white',
+    backgroundColor: colors.paper,
     borderRadius: 12,
     padding: 14,
     marginHorizontal: 12,
     marginVertical: 6,
     borderWidth: 1,
-    borderColor: '#e5e5e5',
+    borderColor: colors.line,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between' },
   username: { fontWeight: 'bold', fontSize: 16 },
   date: { color: '#888' },
   visibility: { color: '#888', fontSize: 12, marginBottom: 6 },
-  title: { fontSize: 18, fontWeight: '600', marginBottom: 6 },
+  title: { fontFamily:serif, color:colors.ink, fontSize: 22, fontWeight: '600', marginBottom: 6 },
   text: { fontSize: 15, marginVertical: 4 },
   photo: { width: '100%', height: 250, borderRadius: 8, marginVertical: 4 },
   caption: { color: '#555', fontSize: 14, marginBottom: 4 },

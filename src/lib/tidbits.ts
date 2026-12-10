@@ -280,7 +280,7 @@ async function resolveTidbitPhotos(tidbits: Tidbit[]) {
 }
 
 export async function deleteTidbit(tidbitId: number) {
-  const { error } = await supabase.from('tidbit').delete().eq('tidbit_id', tidbitId);
+  const { error } = await supabase.from('tidbit').delete().eq('tidbit_id', tidbitId).select('tidbit_id').single();
   check(null, error);
 }
 
@@ -313,4 +313,33 @@ export async function unfollow(userId: number, myUserId: number) {
 export async function updateMyProfile(myUserId: number, changes: { display_name?: string; bio?: string; avatar_url?: string }) {
   const { error } = await supabase.from('users').update(changes).eq('user_id', myUserId);
   check(null, error);
+}
+
+export async function getProfilePage(userId: number, viewer?: number) {
+  const [user, stats, posts, following] = await Promise.all([
+    supabase.from('users').select('user_id,username,display_name,bio,avatar_url').eq('user_id',userId).single(),
+    getUserStats(userId),
+    supabase.from('tidbit').select(TIDBIT_SELECT).eq('user_id',userId)
+      .order('tidbit_date',{ascending:false}).order('created_at',{ascending:false}).order('tidbit_id',{ascending:false})
+      .order('position',{referencedTable:'content'}).limit(50),
+    viewer && viewer !== userId ? supabase.from('follow').select('followee_id').eq('follower_id',viewer).eq('followee_id',userId).maybeSingle() : null,
+  ]);
+  if (following?.error) throw new Error(following.error.message);
+  return {user:check(user.data,user.error)!,stats,following:!!following?.data,
+    posts:await resolveTidbitPhotos(check(posts.data,posts.error) as unknown as Tidbit[])};
+}
+
+export async function getDiscussion(id: number, viewer?:number) {
+  const [comments, count, mine] = await Promise.all([
+    supabase.from('comments').select('comment_id,user_id,body,author:users!fk_comments_user(display_name,username)').eq('tidbit_id',id).order('created_at'),
+    supabase.from('reaction').select('tidbit_id',{head:true,count:'exact'}).eq('tidbit_id',id),
+    viewer ? supabase.from('reaction').select('user_id').eq('tidbit_id',id).eq('user_id',viewer).maybeSingle() : null,
+  ]);
+  for (const result of [comments,count,mine]) if(result?.error) throw new Error(result.error.message);
+  return {comments:(comments.data ?? []) as unknown as {comment_id:number;user_id:number;body:string;author:{display_name:string;username:string}|null}[], count:count.count ?? 0, reacted:!!mine?.data};
+}
+
+export async function removeComment(id:number, viewer:number) {
+  const {error}=await supabase.from('comments').delete().eq('comment_id',id).eq('user_id',viewer).select('comment_id').single();
+  check(null,error);
 }

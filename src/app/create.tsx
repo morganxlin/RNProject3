@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { MusicPicker } from '@/components/MusicPicker';
+import { colors, journal, serif } from '@/components/Journal';
 import AuthScreen from '@/components/AuthScreen';
 import { useSession } from '@/lib/auth';
 import {
@@ -34,6 +35,7 @@ export default function CreateTidbitScreen() {
 }
 
 function Composer({ authId }: { authId: string }) {
+  const [mood,setMood]=useState('');
   const [title, setTitle] = useState('');
   const [blocks, setBlocks] = useState<DraftBlock[]>([]);
   const [visibility, setVisibilityChoice] = useState<Visibility>('private');
@@ -137,8 +139,9 @@ function Composer({ authId }: { authId: string }) {
         }
       }
       submitted = true;
-      await createTidbit({ title: title.trim(), blocks: rows, visibility });
+      await createTidbit({ title: title.trim(), blocks: rows, visibility, mood:mood || undefined });
       setTitle('');
+      setMood('');
       setBlocks([]);
       setVisibilityChoice('private');
       router.navigate('/');
@@ -228,6 +231,11 @@ function Composer({ authId }: { authId: string }) {
       </View>
 
       {/* Private / Friends toggle */}
+      <Text style={styles.subheading}>Mood</Text>
+      <View style={journal.row}>{['😊 Happy','🧸 Cozy','🥹 Nostalgic','⚡ Energized','🌿 Calm','🌧 Sad','🤩 Excited','🙏 Grateful'].map(label=>{
+        const value=label.split(' ')[1].toLowerCase();
+        return <Pressable key={value} accessibilityRole="button" accessibilityState={{selected:mood===value}} style={[styles.choice,mood===value && styles.choiceSelected]} onPress={()=>setMood(mood===value?'':value)}><Text>{label}</Text></Pressable>;
+      })}</View>
       <Text style={styles.subheading}>Who can see this?</Text>
       <View style={styles.addRow}>
         <Pressable
@@ -260,8 +268,8 @@ function Composer({ authId }: { authId: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fafafa', padding: 12 },
-  heading: { fontSize: 24, fontWeight: 'bold', marginBottom: 12 },
+  screen: { flex: 1, backgroundColor: colors.background, padding: 12 },
+  heading: { fontFamily:serif, fontSize: 30, fontWeight: 'bold', marginBottom: 12 },
   titleInput: { fontSize: 18, marginBottom: 12 },
   subheading: { fontSize: 16, fontWeight: '600', marginTop: 16, marginBottom: 4 },
   blockBox: {
@@ -284,7 +292,7 @@ const styles = StyleSheet.create({
   },
   choiceSelected: { backgroundColor: '#dfe7fd', borderColor: '#3b6ef5' },
   postButton: {
-    backgroundColor: '#3b6ef5', padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 20,
+    backgroundColor: colors.ink, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 20,
   },
   error: { color: '#b00020', marginTop: 12 },
   postText: { color: 'white', fontWeight: 'bold', fontSize: 16 },

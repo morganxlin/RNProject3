@@ -1,14 +1,22 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFocusEffect } from 'expo-router';
+import { journal, colors } from '@/components/Journal';
 import AuthScreen from '@/components/AuthScreen';
 import FeedScreen from '@/components/FeedScreen';
 import { useSession } from '@/lib/auth';
-import { errorMessage, signOut } from '@/lib/tidbits';
+import { errorMessage, getTodaysPrompt, signOut } from '@/lib/tidbits';
 
 export default function Index() {
   const session = useSession();
+  const [prompt,setPrompt]=useState('');
+  useFocusEffect(useCallback(()=>{
+    let active=true;
+    getTodaysPrompt().then(row=>{if(active)setPrompt(row?.prompt_text || '');}).catch(()=>{if(active)setPrompt('');});
+    return ()=>{active=false;};
+  },[]));
   const [showAuth, setShowAuth] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
@@ -33,6 +41,8 @@ export default function Index() {
         <AuthScreen onCancel={() => setShowAuth(false)} onSignedIn={() => setShowAuth(false)} />
       ) : (
         <>
+          <View style={{paddingHorizontal:16,paddingTop:12}}><Text style={journal.heading}>Tidbits</Text>
+          {!!prompt && <Text style={{backgroundColor:colors.lavender,padding:10,borderRadius:12,marginTop:6}}>Today’s prompt · {prompt}</Text>}</View>
           <Pressable
             style={styles.action}
             accessibilityRole="button"
@@ -50,7 +60,7 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fafafa' },
+  screen: { flex: 1, backgroundColor:colors.background },
   loading: { flex: 1 },
   action: { padding: 12 },
   label: { textAlign: 'center', color: '#555' },

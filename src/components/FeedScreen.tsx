@@ -2,6 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Discussion } from './Discussion';
+import { colors } from './Journal';
 import TidbitCard from '@/components/TidbitCard';
 import { BottomTabInset } from '@/constants/theme';
 import { withSampleTidbits } from '@/lib/sample-tidbits';
@@ -80,6 +82,7 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
         renderItem={({ item }) => (
           <TidbitCard
             tidbit={item}
+            footer={item.tidbit_id>0 && <Discussion id={item.tidbit_id} owner={item.user_id} viewer={myUserId} reload={load}/> }
             onChangeVisibility={item.user_id === myUserId && !saving ? () => changeVisibility(item) : undefined}
           />
         )}
@@ -101,7 +104,7 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
 const styles = StyleSheet.create({
   center: { alignItems: 'center', marginTop: 40 },
   newButton: {
-    backgroundColor: '#3b6ef5',
+    backgroundColor: colors.ink,
     margin: 12,
     padding: 12,
     borderRadius: 10,

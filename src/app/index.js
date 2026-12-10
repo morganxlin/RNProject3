@@ -140,12 +140,12 @@ const SAMPLE_TIDBITS = [
     ],
   },
   {
-    tidbit_id: 9, user_id: 3, title: 'Booked flights to Lisbon', tidbit_date: '2026-11-29',
+    tidbit_id: 9, user_id: 3, title: '', tidbit_date: '2026-11-29',
     visibility: 'public', mood: 'thrilled',
-    users: { username: 'leyla', display_name: 'Leyla Dickinson' },
+    users: { username: 'Angel', display_name: 'Angel Hernandez' },
     content: [
-      { position: 1, content_type: { type_name: 'photo' }, body: 'Leaving in March!',
-        media_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Tram_28_Lisbon_Portuguese.jpg/960px-Tram_28_Lisbon_Portuguese.jpg' },
+      { position: 1, content_type: { type_name: 'photo' }, body: 'It is gonna be fun having to relearn all of this',
+        media_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/NYC_subway-4D.svg/960px-NYC_subway-4D.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail' },
       { position: 2, content_type: { type_name: 'link' }, body: 'Things to see in Lisbon', media_url: 'https://en.wikipedia.org/wiki/Lisbon' },
     ],
   },

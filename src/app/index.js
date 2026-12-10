@@ -146,7 +146,6 @@ const SAMPLE_TIDBITS = [
     content: [
       { position: 1, content_type: { type_name: 'photo' }, body: 'It is gonna be fun having to relearn all of this',
         media_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/NYC_subway-4D.svg/960px-NYC_subway-4D.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail' },
-      { position: 2, content_type: { type_name: 'link' }, body: 'Things to see in Lisbon', media_url: 'https://en.wikipedia.org/wiki/Lisbon' },
     ],
   },
   {

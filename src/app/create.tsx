@@ -5,6 +5,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { MusicPicker } from '@/components/MusicPicker';
 import AuthScreen from '@/components/AuthScreen';
 import { useSession } from '@/lib/auth';
 import {
@@ -16,7 +17,7 @@ import { BottomTabInset } from '@/constants/theme';
 type DraftBlock =
   | { type: 'text'; text: string }
   | { type: 'photo'; uri: string; mimeType?: string | null; caption: string }
-  | { type: 'song'; url: string; title: string; artist: string }
+  | { type: 'song'; url: string; title: string; artist: string; artwork?: string }
   | { type: 'link'; url: string; title: string };
 
 export default function CreateTidbitScreen() {
@@ -59,10 +60,10 @@ function Composer({ authId }: { authId: string }) {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         quality: 0.7,
+        allowsMultipleSelection: true,
       });
       if (!result.canceled) {
-        const { uri, mimeType } = result.assets[0];
-        setBlocks((current) => [...current, { type: 'photo', uri, mimeType, caption: '' }]);
+        setBlocks((current) => [...current, ...result.assets.map(({ uri, mimeType }) => ({ type: 'photo' as const, uri, mimeType, caption: '' }))]);
       }
     } catch (error) {
       setError(errorMessage(error));
@@ -128,7 +129,7 @@ function Composer({ authId }: { authId: string }) {
             break;
           }
           case 'song':
-            rows.push({ type: 'song', body: [block.title.trim(), block.artist.trim()].filter(Boolean).join(' - ') || undefined, media_url: block.url.trim() });
+            rows.push({ type: 'song', body: 'tidbits-song:' + JSON.stringify({ title: block.title.trim() || 'Song', artist: block.artist.trim(), artwork: block.artwork }), media_url: block.url.trim() });
             break;
           case 'link':
             rows.push({ type: 'link', body: block.title.trim() || undefined, media_url: block.url.trim() });
@@ -195,6 +196,7 @@ function Composer({ authId }: { authId: string }) {
 
             {block.type === 'song' ? (
               <View>
+                <MusicPicker owner={authId} select={song => updateBlock(index, { type: 'song', ...song })} />
                 <TextInput style={styles.input} placeholder="Song title" value={block.title}
                   onChangeText={(value) => updateBlock(index, { ...block, title: value })} />
                 <TextInput style={styles.input} placeholder="Artist" value={block.artist}

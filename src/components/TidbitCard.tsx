@@ -1,5 +1,7 @@
 import { View, Text, Image, Pressable, Linking, StyleSheet } from 'react-native';
 
+import SongPlayer from './SongPlayer';
+import { provider, readSong } from '@/lib/music';
 import type { ContentBlock, Tidbit } from '@/lib/tidbits';
 import type { ReactNode } from 'react';
 
@@ -67,13 +69,18 @@ function Block({ block }: { block: ContentBlock }) {
   }
 
   if (type === 'song' || type === 'link') {
-    const label = block.body || url || (type === 'song' ? 'Song' : 'Link');
+    const song = type === 'song' ? readSong(block.body, url || '') : null;
+    const label = song?.title || block.body || url || (type === 'song' ? 'Song' : 'Link');
     const canOpen = url && /^https?:\/\//i.test(url);
     return (
-      <Pressable style={styles.linkBox} disabled={!canOpen}
+      <View><Pressable style={styles.linkBox} disabled={!canOpen}
         onPress={() => { if (canOpen) void Linking.openURL(url).catch(() => {}); }}>
+        {song?.artwork && <Image source={{uri:song.artwork}} style={{width:64,height:64}} />}
+        {song && <Text>{provider(song.url)}{song.artist && ' · ' + song.artist}</Text>}
         <Text style={styles.linkTitle}>{type === 'song' ? '🎵' : '🔗'} {label}</Text>
       </Pressable>
+      {song && <SongPlayer url={song.url} />}
+      </View>
     );
   }
 

@@ -104,6 +104,7 @@ export async function getFeed(signedIn: boolean, signal: AbortSignal): Promise<T
   if (!signedIn) query.eq('visibility', 'public');
   const { data, error } = await query
     .order('tidbit_date', { ascending: false })
+    .order('created_at', { ascending: false })
     .order('tidbit_id', { ascending: false })
     .order('position', { referencedTable: 'content', ascending: true })
     .limit(50)
@@ -119,6 +120,8 @@ export async function getTidbitsInCategory(categoryName: string): Promise<Tidbit
     .eq('cat.category_name', categoryName)
     .eq('visibility', 'public')
     .order('tidbit_date')
+    .order('created_at')
+    .order('tidbit_id')
     .order('position', { referencedTable: 'content', ascending: true });
   return resolveTidbitPhotos(check(data, error) as unknown as Tidbit[]);
 }
@@ -201,7 +204,6 @@ export async function getCategories() {
 export type NewBlock = { type: BlockType; body?: string; media_url?: string };
 
 // Creates the tidbit and all of its blocks in one all-or-nothing call.
-// Fails with 'uq_tidbit_user_day' if the user already posted today.
 export async function createTidbit(input: {
   title: string;
   visibility?: Visibility;
@@ -220,9 +222,6 @@ export async function createTidbit(input: {
     p_prompt_id: input.promptId ?? null,
     p_blocks: input.blocks,
   });
-  if (error?.code === '23505' && error.message.includes('uq_tidbit_user_day')) {
-    throw new Error('You already posted a tidbit today.');
-  }
   return check(data, error) as number;
 }
 

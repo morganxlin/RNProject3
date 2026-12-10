@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select an Apple Music song</title>
+<style>body{font:1rem system-ui;max-width:38rem;margin:auto;padding:1rem}button,input{padding:.7rem;margin:.2rem}li{list-style:none}ul{padding:0}</style>
+<h1>Apple Music</h1>
+<button id="connect" disabled>Connect Apple Music</button>
+<section id="library" hidden>
+<button data-shelf="recent">Recently played</button><button data-shelf="saved">Saved songs</button><button data-shelf="playlists">Playlists</button>
+<form><input id="query" placeholder="Song or artist" required><button>Search</button></form>
+<button id="disconnect">Disconnect Apple Music</button></section>
+<p role="status" id="status"></p><ul id="results"></ul>
+<script type="module">
+const params = new URLSearchParams(location.search);
+const target = params.get('return');
+const state = params.get('state');
+const $ = id => document.getElementById(id);
+let music;
+function ready(connected) {
+  $('library').hidden = !connected;
+  $('connect').hidden = connected;
+}
+async function run(fn) {
+  try { $('status').textContent = ''; await fn(); }
+  catch (error) { $('status').textContent = error.message || 'Apple Music unavailable.'; }
+}
+document.addEventListener('musickitloaded', () => run(async () => {
+  const response = await fetch('./apple-config.json', {cache:'no-store'});
+  if (!response.ok) throw Error('Apple Music configuration unavailable.');
+  const config = await response.json();
+  if (!state || !config.allowedReturns.includes(target)) throw Error('Unrecognized app callback.');
+  music = await MusicKit.configure({developerToken:config.developerToken,app:{name:'Tidbits',build:'1'}});
+  $('connect').disabled = false;
+  ready(music.isAuthorized);
+}));
+const script = document.createElement('script');
+script.src='https://js-cdn.music.apple.com/musickit/v3/musickit.js';
+script.onerror=()=>$('status').textContent='MusicKit could not load.';
+document.head.append(script);
+$('connect').onclick=()=>run(async()=>{await music.authorize();ready(true);});
+$('disconnect').onclick=()=>run(async()=>{await music.unauthorize();$('results').replaceChildren();ready(false);});
+async function show(path, search) {
+  $('results').replaceChildren();
+  const response = await music.api.music(path,search ? {term:search,types:'songs'} : {});
+  const items = search ? response.data.results.songs?.data || [] : response.data.data;
+  let count=0;
+  for (const item of items) {
+    const a=item.attributes || {};
+    const playlist=item.type==='library-playlists';
+    const catalog=a.playParams?.catalogId;
+    const url=a.url || (catalog ? 'https://music.apple.com/'+music.storefrontId+'/song/'+catalog : '');
+    if (!playlist && (!url || !item.type.endsWith('songs'))) continue;
+    const button=document.createElement('button');
+    button.textContent=[a.name,a.artistName].filter(Boolean).join(' · ');
+    button.onclick=()=>run(async()=>{
+      if (playlist) return show('/v1/me/library/playlists/'+encodeURIComponent(item.id)+'/tracks');
+      const callback=new URL(target);
+      callback.searchParams.set('state',state);
+      callback.searchParams.set('song',JSON.stringify({title:a.name,artist:a.artistName || '',url,artwork:a.artwork?.url.replace('{w}','200').replace('{h}','200')}));
+      location.assign(callback.href);
+    });
+    const li=document.createElement('li');li.append(button);$('results').append(li);count++;
+  }
+  if (!count) $('status').textContent='No available songs or playlists.';
+}
+for (const b of document.querySelectorAll('[data-shelf]')) b.onclick=()=>run(()=>show({
+  recent:'/v1/me/recent/played/tracks',saved:'/v1/me/library/songs',playlists:'/v1/me/library/playlists'
+}[b.dataset.shelf]));
+document.querySelector('form').onsubmit=e=>{e.preventDefault();run(()=>show('/v1/catalog/'+music.storefrontId+'/search',$('query').value));};
+</script></html>

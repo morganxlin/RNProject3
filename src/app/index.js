@@ -151,7 +151,7 @@ const SAMPLE_TIDBITS = [
   {
     tidbit_id: 6, user_id: 2, title: 'Found this at a record store', tidbit_date: '2026-11-26',
     visibility: 'public', mood: 'excited',
-    users: { username: 'leena', display_name: 'Leena Fadul' },
+    users: { username: 'DT', display_name: 'Derry Thompson' },
     content: [
       { position: 1, content_type: { type_name: 'song' }, body: 'Here Comes the Sun - The Beatles',
         media_url: 'https://embed.music.apple.com/us/album/here-comes-the-sun/1441164426?i=1441164589' },

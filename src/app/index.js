@@ -166,7 +166,7 @@ const SAMPLE_TIDBITS = [
     content: [
       { position: 1, content_type: { type_name: 'Photo' }, body: 'Curry is back',
         media_url: 'https://x.com/theScore/status/2130149037667917921/photo/1' },
-      { position: 2, content_type: { type_name: 'text' }, body: 'Curry greatest PG of all time.' },
+      { position: 2, content_type: { type_name: 'text' }, body: 'Curry greatest PG of all time.', media_url:null },
     ],
   }  
 ];

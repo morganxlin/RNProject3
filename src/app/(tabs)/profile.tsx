@@ -2,6 +2,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { moodLabel } from '@/lib/moods';
+import { WeeklyPick } from '@/components/WeeklyPick';
 import AuthScreen from '@/components/AuthScreen';
 import TidbitCard from '@/components/TidbitCard';
 import { Discussion } from '@/components/Discussion';
@@ -66,11 +68,12 @@ function JournalProfile({selected,signedIn}:{selected?:number;signedIn:boolean})
           <Action disabled={busy||!name.trim()} label="Save profile" onPress={()=>save(async()=>{await updateMyProfile(viewer!,{display_name:name.trim(),bio:bio.trim()});setEdit(false);})}/></>}
         {data.posts.some(p=>p.mood) && <View style={journal.row}>
           <Text style={{fontWeight:'600'}}>Recent moods</Text>
-          {[...new Set(data.posts.map(p=>p.mood).filter(Boolean))].slice(0,5).map(mood=><Text key={mood} style={{backgroundColor:'#eee5f8',padding:6,borderRadius:8}}>{mood}</Text>)}
+          {[...new Set(data.posts.map(p=>moodLabel(p.mood ?? '')).filter(Boolean))].slice(0,5).map(mood=><Text key={mood} style={{backgroundColor:'#eee5f8',padding:6,borderRadius:8}}>{mood}</Text>)}
         </View>}
+        {viewer===data.user.user_id && viewer && <Action label="Weekly favorites" onPress={()=>router.push('/weekly-favorites')}/>}
         <Text style={{fontWeight:'700'}}>Recent tidbits</Text>
       </View>}
       ListEmptyComponent={<Text style={{margin:16}}>No visible tidbits yet.</Text>}
-      renderItem={({item})=><TidbitCard tidbit={item} footer={<Discussion id={item.tidbit_id} owner={item.user_id} viewer={viewer} reload={reload}/>}/>}/>}
+      renderItem={({item})=><TidbitCard tidbit={item} footer={<View>{!!viewer && <WeeklyPick viewer={viewer} post={item} changed={reload}/>}<Discussion id={item.tidbit_id} owner={item.user_id} viewer={viewer} reload={reload}/></View>}/>}/>}
   </SafeAreaView>;
 }

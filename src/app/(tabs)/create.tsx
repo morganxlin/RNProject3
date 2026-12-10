@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, Pressable, Image, ScrollView, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { composerMoods, moodLabel } from '@/lib/moods';
 import { MusicPicker } from '@/components/MusicPicker';
-import { colors, journal, serif } from '@/components/Journal';
+import { Action, colors, journal, serif } from '@/components/Journal';
 import AuthScreen from '@/components/AuthScreen';
 import { useSession } from '@/lib/auth';
 import {
-  createTidbit, errorMessage, getMyProfile, removeUploadedPhotos, uploadTidbitPhoto,
+  createTidbit, getCategories, errorMessage, getMyProfile, removeUploadedPhotos, uploadTidbitPhoto,
   type NewBlock, type Visibility,
 } from '@/lib/tidbits';
 import { BottomTabInset } from '@/constants/theme';
@@ -35,12 +36,18 @@ export default function CreateTidbitScreen() {
 }
 
 function Composer({ authId }: { authId: string }) {
+  const {promptId,question}=useLocalSearchParams<{promptId?:string;question?:string}>();
+  const [categories,setCategories]=useState<{category_id:number;category_name:string}[]>([]);
+  const [category,setCategory]=useState<number>();
+
   const [mood,setMood]=useState('');
   const [title, setTitle] = useState('');
   const [blocks, setBlocks] = useState<DraftBlock[]>([]);
   const [visibility, setVisibilityChoice] = useState<Visibility>('private');
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(()=>{getCategories().then(rows=>setCategories(rows ?? [])).catch(e=>setError(errorMessage(e)));},[]);
 
   // ----- adding blocks -----
 
@@ -139,7 +146,9 @@ function Composer({ authId }: { authId: string }) {
         }
       }
       submitted = true;
-      await createTidbit({ title: title.trim(), blocks: rows, visibility, mood:mood || undefined });
+      await createTidbit({ title: title.trim(), blocks: rows, visibility, mood:mood || undefined, categoryId:category, promptId:Number(promptId)||undefined });
+      router.setParams({promptId:'',question:''});
+      setCategory(undefined);
       setTitle('');
       setMood('');
       setBlocks([]);
@@ -160,6 +169,7 @@ function Composer({ authId }: { authId: string }) {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: BottomTabInset + 40 }}>
       <Text style={styles.heading}>New Tidbit</Text>
+      {!!promptId && <View style={journal.panel}><Text>{question}</Text><Action label="Detach prompt" onPress={()=>router.setParams({promptId:'',question:''})}/></View>}
 
       <TextInput
         style={[styles.input, styles.titleInput]}
@@ -231,9 +241,11 @@ function Composer({ authId }: { authId: string }) {
       </View>
 
       {/* Private / Friends toggle */}
+      <Text style={styles.subheading}>Category</Text>
+      <View style={journal.row}>{categories.map(c=><Pressable key={c.category_id} accessibilityRole="button" accessibilityState={{selected:category===c.category_id}} style={[styles.choice,category===c.category_id && styles.choiceSelected]} onPress={()=>setCategory(category===c.category_id?undefined:c.category_id)}><Text>{c.category_name}</Text></Pressable>)}</View>
       <Text style={styles.subheading}>Mood</Text>
-      <View style={journal.row}>{['😊 Happy','🧸 Cozy','🥹 Nostalgic','⚡ Energized','🌿 Calm','🌧 Sad','🤩 Excited','🙏 Grateful'].map(label=>{
-        const value=label.split(' ')[1].toLowerCase();
+      <View style={journal.row}>{composerMoods.map(value=>{
+        const label = moodLabel(value);
         return <Pressable key={value} accessibilityRole="button" accessibilityState={{selected:mood===value}} style={[styles.choice,mood===value && styles.choiceSelected]} onPress={()=>setMood(mood===value?'':value)}><Text>{label}</Text></Pressable>;
       })}</View>
       <Text style={styles.subheading}>Who can see this?</Text>

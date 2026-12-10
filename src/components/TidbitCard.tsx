@@ -2,6 +2,7 @@ import { View, Text, Image, Pressable, Linking, StyleSheet } from 'react-native'
 
 import { router } from 'expo-router';
 import { colors, serif } from './Journal';
+import { moodLabel } from '@/lib/moods';
 import { embedUrl } from '@/lib/music-embed';
 import SongPlayer from './SongPlayer';
 import { provider, readSong } from '@/lib/music';
@@ -30,9 +31,11 @@ export default function TidbitCard({ tidbit, onChangeVisibility, footer }: {
       </View>
       <Text style={styles.visibility}>
         {VISIBILITY_LABELS[tidbit.visibility]}
-        {tidbit.mood ? '  ·  feeling ' + tidbit.mood : ''}
+        {tidbit.mood ? '  ·  ' + moodLabel(tidbit.mood) : ''}
       </Text>
 
+      {tidbit.category && <Text style={styles.caption}>{tidbit.category.category_name}</Text>}
+      {tidbit.prompt && <Text style={styles.caption}>Prompt · {tidbit.prompt.prompt_text}</Text>}
       <Text style={styles.title}>{tidbit.title}</Text>
 
       {/* The content blocks */}

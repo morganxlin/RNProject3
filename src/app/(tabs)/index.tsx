@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useFocusEffect } from 'expo-router';
-import { journal, colors } from '@/components/Journal';
+import { router, useFocusEffect } from 'expo-router';
+import { Action, journal, colors } from '@/components/Journal';
 import AuthScreen from '@/components/AuthScreen';
 import FeedScreen from '@/components/FeedScreen';
 import { useSession } from '@/lib/auth';
@@ -11,10 +11,10 @@ import { errorMessage, getTodaysPrompt, signOut } from '@/lib/tidbits';
 
 export default function Index() {
   const session = useSession();
-  const [prompt,setPrompt]=useState('');
+  const [prompt,setPrompt]=useState<Awaited<ReturnType<typeof getTodaysPrompt>>>(null);
   useFocusEffect(useCallback(()=>{
     let active=true;
-    getTodaysPrompt().then(row=>{if(active)setPrompt(row?.prompt_text || '');}).catch(()=>{if(active)setPrompt('');});
+    getTodaysPrompt().then(row=>{if(active)setPrompt(row);}).catch(()=>{if(active)setPrompt(null);});
     return ()=>{active=false;};
   },[]));
   const [showAuth, setShowAuth] = useState(false);
@@ -42,7 +42,8 @@ export default function Index() {
       ) : (
         <>
           <View style={{paddingHorizontal:16,paddingTop:12}}><Text style={journal.heading}>Tidbits</Text>
-          {!!prompt && <Text style={{backgroundColor:colors.lavender,padding:10,borderRadius:12,marginTop:6}}>Today’s prompt · {prompt}</Text>}</View>
+          {!!prompt && <Text style={{backgroundColor:colors.lavender,padding:10,borderRadius:12,marginTop:6}}>Today’s prompt · {prompt.prompt_text}</Text>}
+          {prompt && <Action label="Answer today’s prompt" onPress={()=>router.navigate({pathname:'/create',params:{promptId:String(prompt.prompt_id),question:prompt.prompt_text}})}/>}</View>
           <Pressable
             style={styles.action}
             accessibilityRole="button"

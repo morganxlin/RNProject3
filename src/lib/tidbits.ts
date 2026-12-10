@@ -99,8 +99,12 @@ export async function getTodaysPrompt() {
 }
 
 // Q9. RLS controls which rows each account can read.
-export async function getFeed(signedIn: boolean, signal: AbortSignal): Promise<Tidbit[]> {
+export async function getFeed(signedIn: boolean, signal: AbortSignal, followingOf?: number): Promise<Tidbit[]> {
   const query = supabase.from('tidbit').select(TIDBIT_SELECT);
+  if (followingOf !== undefined) {
+    const follows = await supabase.from('follow').select('followee_id').eq('follower_id', followingOf).abortSignal(signal);
+    query.in('user_id', [followingOf, ...(check(follows.data, follows.error) ?? []).map(row => row.followee_id)]);
+  }
   if (!signedIn) query.eq('visibility', 'public');
   const { data, error } = await query
     .order('tidbit_date', { ascending: false })
@@ -150,13 +154,24 @@ export async function getComments(tidbitId: number) {
 }
 
 // Q3. Weekly favorites for a user, with the featured tidbit
-export async function getWeeklyFavorites(userId: number) {
-  const { data, error } = await supabase
-    .from('weekly_favorite')
-    .select('favorite_id, week_start_date, note, category ( category_name ), tidbit ( tidbit_id, title )')
-    .eq('user_id', userId)
-    .order('week_start_date', { ascending: false });
-  return check(data, error);
+export type WeeklyFavorite = {
+  favorite_id: number;
+  week_start_date: string;
+  note: string | null;
+  category: { category_name: string } | null;
+  tidbit: Tidbit | null;
+};
+
+export async function getWeeklyFavorites(userId: number, week?: string): Promise<WeeklyFavorite[]> {
+  const query = supabase.from('weekly_favorite')
+    .select(`favorite_id, week_start_date, note, category(category_name), tidbit(${TIDBIT_SELECT})`)
+    .eq('user_id', userId);
+  if (week) query.eq('week_start_date', week);
+  const { data, error } = await query.order('week_start_date', {ascending: false})
+    .order('favorite_id').order('position', {referencedTable: 'tidbit.content'});
+  const picks = check(data, error) as unknown as WeeklyFavorite[];
+  await resolveTidbitPhotos(picks.flatMap(pick => pick.tidbit ? [pick.tidbit] : []));
+  return picks;
 }
 
 // Q4. Tidbits per category
@@ -341,5 +356,38 @@ export async function getDiscussion(id: number, viewer?:number) {
 
 export async function removeComment(id:number, viewer:number) {
   const {error}=await supabase.from('comments').delete().eq('comment_id',id).eq('user_id',viewer).select('comment_id').single();
+  check(null,error);
+}
+
+export async function findPeople(term: string, viewer?: number) {
+  const fields = 'user_id,username,display_name';
+  const pattern = '%' + term.trim().replace(/[\\%_]/g, '\\$&') + '%';
+  const by = async (column: 'username'|'display_name') => {
+    const query = supabase.from('users').select(fields).ilike(column, pattern).order('username').limit(12);
+    if (viewer) query.neq('user_id',viewer);
+    const {data,error} = await query;
+    return check(data,error) ?? [];
+  };
+  const users = [...new Map((await Promise.all([by('username'),by('display_name')])).flat().map(u=>[u.user_id,u])).values()];
+  const follows = viewer && users.length ? await supabase.from('follow').select('followee_id').eq('follower_id',viewer).in('followee_id',users.map(u=>u.user_id)) : null;
+  const ids = new Set((check(follows?.data,follows?.error ?? null) ?? []).map(row=>row.followee_id));
+  return users.map(u=>({...u,following:ids.has(u.user_id)}));
+}
+
+export function weekOf(day:string) {
+  const date=new Date(day+'T12:00:00');
+  date.setDate(date.getDate()-(date.getDay()+6)%7);
+  return localDate(date);
+}
+
+export async function savePick(viewer:number,post:Tidbit,category:number,note:string) {
+  const {error}=await supabase.from('weekly_favorite').upsert({user_id:viewer,tidbit_id:post.tidbit_id,
+    category_id:category,week_start_date:weekOf(post.tidbit_date),note:note.trim()||null},
+    {onConflict:'user_id,category_id,week_start_date'});
+  check(null,error);
+}
+
+export async function forgetPick(viewer:number,id:number) {
+  const {error}=await supabase.from('weekly_favorite').delete().eq('user_id',viewer).eq('favorite_id',id).select('favorite_id').single();
   check(null,error);
 }

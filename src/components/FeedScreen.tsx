@@ -3,7 +3,9 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Discussion } from './Discussion';
-import { colors } from './Journal';
+import { Friends } from './Friends';
+import { WeeklyPick } from './WeeklyPick';
+import { Action, colors, journal } from './Journal';
 import TidbitCard from '@/components/TidbitCard';
 import { BottomTabInset } from '@/constants/theme';
 import { withSampleTidbits } from '@/lib/sample-tidbits';
@@ -16,6 +18,7 @@ const nextVisibility: Record<Visibility, Visibility> = {
 };
 
 export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
+  const [mode,setMode]=useState<'Everyone'|'Following'|'Find friends'>('Everyone');
   const [tidbits, setTidbits] = useState<Tidbit[]>([]);
   const [myUserId, setMyUserId] = useState<number>();
   const [loading, setLoading] = useState(true);
@@ -31,19 +34,19 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
     setError('');
 
     try {
-      const feed = await getFeed(signedIn, controller.signal);
-      if (!controller.signal.aborted) setTidbits(withSampleTidbits(feed));
-
-      if (signedIn) {
-        const profile = await getMyProfile();
-        if (!controller.signal.aborted) setMyUserId(profile?.user_id);
-      }
+      const profile=signedIn ? await getMyProfile() : null;
+      if(controller.signal.aborted)return;
+      setMyUserId(profile?.user_id);
+      if(mode==='Find friends')return;
+      if(mode==='Following' && !profile){setTidbits([]);return;}
+      const feed = await getFeed(signedIn, controller.signal,mode==='Following'?profile?.user_id:undefined);
+      if (!controller.signal.aborted) setTidbits(mode==='Following'?feed:withSampleTidbits(feed));
     } catch (error) {
       if (!controller.signal.aborted) setError(errorMessage(error));
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [signedIn]);
+  }, [signedIn,mode]);
 
   useFocusEffect(useCallback(() => {
     void load();
@@ -76,13 +79,14 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
         </Pressable>
       ) : null}
 
-      <FlatList
+      <View style={[journal.row,{paddingHorizontal:12,paddingBottom:8}]}>{(['Everyone','Following','Find friends'] as const).map(label=><Action key={label} label={(mode===label?'✓ ':'')+label} onPress={()=>{if(label!==mode){request.current?.abort();setTidbits([]);setMode(label);}}}/>)}</View>
+      {mode==='Find friends' ? <Friends viewer={myUserId}/> : <FlatList
         data={tidbits}
         keyExtractor={(item) => String(item.tidbit_id)}
         renderItem={({ item }) => (
           <TidbitCard
             tidbit={item}
-            footer={item.tidbit_id>0 && <Discussion id={item.tidbit_id} owner={item.user_id} viewer={myUserId} reload={load}/> }
+            footer={item.tidbit_id>0 && <View>{!!myUserId && <WeeklyPick post={item} viewer={myUserId}/>}<Discussion id={item.tidbit_id} owner={item.user_id} viewer={myUserId} reload={load}/></View> }
             onChangeVisibility={item.user_id === myUserId && !saving ? () => changeVisibility(item) : undefined}
           />
         )}
@@ -92,11 +96,11 @@ export default function FeedScreen({ signedIn }: { signedIn: boolean }) {
           loading ? (
             <View style={styles.center}><ActivityIndicator size="large" /></View>
           ) : error ? undefined : (
-            <Text style={styles.empty}>No tidbits yet. Post one or follow some friends!</Text>
+            <Text style={styles.empty}>{mode==='Following' ? (signedIn?'Find friends to see more tidbits here.':'Sign in to see your following feed.') : 'No tidbits yet.'}</Text>
           )
         }
         contentContainerStyle={{ paddingBottom: BottomTabInset + 16 }}
-      />
+      />}
     </>
   );
 }

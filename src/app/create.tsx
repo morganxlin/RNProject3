@@ -1,102 +1,153 @@
-// src/app/create.js  (the Create tab)
-// Lets the user give a tidbit a title, build it out of blocks (text, photo, song, link),
-// pick Public / Followers / Just me, and post it.
-// Morgan's schema allows one tidbit per user per day.
-//
-// Needs: npx expo install expo-image-picker
-
 import { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, Image, ScrollView, Alert, ActivityIndicator, StyleSheet,
+  View, Text, TextInput, Pressable, Image, ScrollView, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { createTidbit } from '@/lib/tidbits';
+import AuthScreen from '@/components/AuthScreen';
+import { useSession } from '@/lib/auth';
+import {
+  createTidbit, errorMessage, getMyProfile, removeUploadedPhotos, uploadTidbitPhoto,
+  type NewBlock, type Visibility,
+} from '@/lib/tidbits';
 import { BottomTabInset } from '@/constants/theme';
 
+type DraftBlock =
+  | { type: 'text'; text: string }
+  | { type: 'photo'; uri: string; mimeType?: string | null; caption: string }
+  | { type: 'song'; url: string; title: string; artist: string }
+  | { type: 'link'; url: string; title: string };
+
 export default function CreateTidbitScreen() {
+  const session = useSession();
+  if (session) return <Composer key={session.user.id} authId={session.user.id} />;
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      {session === undefined ? <ActivityIndicator size="large" /> : (
+        <AuthScreen onCancel={() => router.navigate('/')} />
+      )}
+    </SafeAreaView>
+  );
+}
+
+function Composer({ authId }: { authId: string }) {
   const [title, setTitle] = useState('');
-  const [blocks, setBlocks] = useState([]);
-  const [visibility, setVisibilityChoice] = useState('private'); // 'public', 'followers', or 'private'
+  const [blocks, setBlocks] = useState<DraftBlock[]>([]);
+  const [visibility, setVisibilityChoice] = useState<Visibility>('private');
   const [posting, setPosting] = useState(false);
+  const [error, setError] = useState('');
 
   // ----- adding blocks -----
 
   function addTextBlock() {
-    setBlocks([...blocks, { type: 'text', text: '' }]);
+    setBlocks((current) => [...current, { type: 'text', text: '' }]);
   }
 
   function addSongBlock() {
-    setBlocks([...blocks, { type: 'song', url: '', title: '', artist: '' }]);
+    setBlocks((current) => [...current, { type: 'song', url: '', title: '', artist: '' }]);
   }
 
   function addLinkBlock() {
-    setBlocks([...blocks, { type: 'link', url: '', title: '' }]);
+    setBlocks((current) => [...current, { type: 'link', url: '', title: '' }]);
   }
 
   async function addPhotoBlock() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Permission needed', 'Allow photo access to add a photo.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-    });
-    if (!result.canceled) {
-      setBlocks([...blocks, { type: 'photo', uri: result.assets[0].uri, caption: '' }]);
+    setError('');
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
+      if (!result.canceled) {
+        const { uri, mimeType } = result.assets[0];
+        setBlocks((current) => [...current, { type: 'photo', uri, mimeType, caption: '' }]);
+      }
+    } catch (error) {
+      setError(errorMessage(error));
     }
   }
 
   // ----- editing / removing blocks -----
 
-  // Changes one field (like "text" or "url") of the block at position "index"
-  function updateBlock(index, field, value) {
-    const newBlocks = [...blocks];
-    const changedBlock = { ...newBlocks[index] };
-    changedBlock[field] = value;
-    newBlocks[index] = changedBlock;
-    setBlocks(newBlocks);
+  function updateBlock(index: number, block: DraftBlock) {
+    setBlocks((current) => current.map((item, i) => i === index ? block : item));
   }
 
-  function removeBlock(index) {
-    const newBlocks = blocks.filter((block, i) => i !== index);
-    setBlocks(newBlocks);
-  }
-
-  // ----- posting -----
-
-  function blockIsEmpty(block) {
-    if (block.type === 'text') return block.text.trim() === '';
-    if (block.type === 'photo') return !block.uri;
-    return block.url.trim() === ''; // song or link
+  function removeBlock(index: number) {
+    setBlocks((current) => current.filter((_, i) => i !== index));
   }
 
   async function post() {
-    if (title.trim() === '') {
-      Alert.alert('Missing title', 'Give your tidbit a title.');
-      return;
-    }
-    const filledBlocks = blocks.filter((block) => !blockIsEmpty(block));
-    if (filledBlocks.length === 0) {
-      Alert.alert('Empty tidbit', 'Add at least one thing before posting.');
+    if (posting) return;
+    setError('');
+    if (!title.trim()) {
+      setError('Give your tidbit a title.');
       return;
     }
 
+    const filledBlocks = blocks.filter((block) => {
+      if (block.type === 'text') return block.text.trim();
+      if (block.type === 'photo') return block.uri;
+      return block.url.trim();
+    });
+    if (!filledBlocks.length) {
+      setError('Add at least one thing before posting.');
+      return;
+    }
+
+    for (const block of filledBlocks) {
+      if (block.type === 'link' || block.type === 'song') {
+        try {
+          const url = new URL(block.url.trim());
+          if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error();
+        } catch {
+          setError('Enter a valid HTTP or HTTPS link.');
+          return;
+        }
+      }
+    }
+
     setPosting(true);
+    const uploaded: string[] = [];
+    let submitted = false;
     try {
-      await createTidbit(title.trim(), filledBlocks, visibility);
+      const profile = await getMyProfile();
+      if (!profile) throw new Error('Your sign-in has no Tidbits profile. Contact the project owner.');
+      const rows: NewBlock[] = [];
+      for (const block of filledBlocks) {
+        switch (block.type) {
+          case 'text':
+            rows.push({ type: 'text', body: block.text.trim() });
+            break;
+          case 'photo': {
+            const url = await uploadTidbitPhoto(authId, block.uri, block.mimeType);
+            uploaded.push(url);
+            rows.push({ type: 'photo', body: block.caption.trim() || undefined, media_url: url });
+            break;
+          }
+          case 'song':
+            rows.push({ type: 'song', body: [block.title.trim(), block.artist.trim()].filter(Boolean).join(' - ') || undefined, media_url: block.url.trim() });
+            break;
+          case 'link':
+            rows.push({ type: 'link', body: block.title.trim() || undefined, media_url: block.url.trim() });
+            break;
+        }
+      }
+      submitted = true;
+      await createTidbit({ title: title.trim(), blocks: rows, visibility });
       setTitle('');
       setBlocks([]);
       setVisibilityChoice('private');
-      Alert.alert('Posted!');
-      router.navigate('/'); // go to the Home tab
+      router.navigate('/');
     } catch (error) {
-      Alert.alert('Could not post', error.message);
+      // A failed connection after submission can leave a committed post.
+      if (!submitted) await removeUploadedPhotos(uploaded).catch(() => {});
+      setError(errorMessage(error));
+    } finally {
+      setPosting(false);
     }
-    setPosting(false);
   }
 
   // ----- drawing the screen -----
@@ -130,7 +181,7 @@ export default function CreateTidbitScreen() {
                 multiline
                 placeholder="What's on your mind?"
                 value={block.text}
-                onChangeText={(value) => updateBlock(index, 'text', value)}
+                onChangeText={(value) => updateBlock(index, { ...block, text: value })}
               />
             ) : null}
 
@@ -138,28 +189,28 @@ export default function CreateTidbitScreen() {
               <View>
                 <Image source={{ uri: block.uri }} style={styles.photo} />
                 <TextInput style={[styles.input, { marginTop: 6 }]} placeholder="Caption (optional)"
-                  value={block.caption} onChangeText={(value) => updateBlock(index, 'caption', value)} />
+                  value={block.caption} onChangeText={(value) => updateBlock(index, { ...block, caption: value })} />
               </View>
             ) : null}
 
             {block.type === 'song' ? (
               <View>
                 <TextInput style={styles.input} placeholder="Song title" value={block.title}
-                  onChangeText={(value) => updateBlock(index, 'title', value)} />
+                  onChangeText={(value) => updateBlock(index, { ...block, title: value })} />
                 <TextInput style={styles.input} placeholder="Artist" value={block.artist}
-                  onChangeText={(value) => updateBlock(index, 'artist', value)} />
+                  onChangeText={(value) => updateBlock(index, { ...block, artist: value })} />
                 <TextInput style={styles.input} placeholder="Spotify / Apple Music / YouTube link"
                   autoCapitalize="none" value={block.url}
-                  onChangeText={(value) => updateBlock(index, 'url', value)} />
+                  onChangeText={(value) => updateBlock(index, { ...block, url: value })} />
               </View>
             ) : null}
 
             {block.type === 'link' ? (
               <View>
                 <TextInput style={styles.input} placeholder="https://..." autoCapitalize="none"
-                  value={block.url} onChangeText={(value) => updateBlock(index, 'url', value)} />
+                  value={block.url} onChangeText={(value) => updateBlock(index, { ...block, url: value })} />
                 <TextInput style={styles.input} placeholder="Title (optional)" value={block.title}
-                  onChangeText={(value) => updateBlock(index, 'title', value)} />
+                  onChangeText={(value) => updateBlock(index, { ...block, title: value })} />
               </View>
             ) : null}
           </View>
@@ -197,6 +248,7 @@ export default function CreateTidbitScreen() {
         </Pressable>
       </View>
 
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       <Pressable style={styles.postButton} onPress={post} disabled={posting}>
         {posting ? <ActivityIndicator color="white" /> : <Text style={styles.postText}>Post</Text>}
       </Pressable>
@@ -232,5 +284,6 @@ const styles = StyleSheet.create({
   postButton: {
     backgroundColor: '#3b6ef5', padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 20,
   },
+  error: { color: '#b00020', marginTop: 12 },
   postText: { color: 'white', fontWeight: 'bold', fontSize: 16 },
 });

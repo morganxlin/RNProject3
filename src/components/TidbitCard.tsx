@@ -1,9 +1,7 @@
-// src/components/TidbitCard.js
-// Shows ONE tidbit: who posted it, when, its title, and all of its content blocks in order.
-// Uses Morgan's schema (tidbit + users + content + content_type).
-// Derry can restyle everything in the "styles" section at the bottom.
-
 import { View, Text, Image, Pressable, Linking, StyleSheet } from 'react-native';
+
+import type { ContentBlock, Tidbit } from '@/lib/tidbits';
+import type { ReactNode } from 'react';
 
 const VISIBILITY_LABELS = {
   public: '🌍 Public',
@@ -11,18 +9,12 @@ const VISIBILITY_LABELS = {
   private: '🔒 Private',
 };
 
-export default function TidbitCard(props) {
-  const tidbit = props.tidbit;
-
-  let name = 'Me';
-  if (tidbit.users) {
-    name = tidbit.users.display_name || tidbit.users.username;
-  }
-
-  let blocks = tidbit.content;
-  if (!blocks) {
-    blocks = [];
-  }
+export default function TidbitCard({ tidbit, onChangeVisibility, footer }: {
+  tidbit: Tidbit;
+  onChangeVisibility?: () => void;
+  footer?: ReactNode;
+}) {
+  const name = tidbit.author?.display_name || tidbit.author?.username || 'Unknown author';
 
   return (
     <View style={styles.card}>
@@ -39,31 +31,27 @@ export default function TidbitCard(props) {
       <Text style={styles.title}>{tidbit.title}</Text>
 
       {/* The content blocks */}
-      {blocks.map(function (block) {
+      {tidbit.content.map(function (block) {
         return <Block key={block.position} block={block} />;
       })}
 
       {/* Optional button to change visibility (only shown if the screen passes onChangeVisibility) */}
-      {props.onChangeVisibility ? (
-        <Pressable style={styles.smallButton} onPress={props.onChangeVisibility}>
+      {onChangeVisibility ? (
+        <Pressable style={styles.smallButton} onPress={onChangeVisibility}>
           <Text style={styles.smallButtonText}>Change who can see this</Text>
         </Pressable>
       ) : null}
 
       {/* Angel's comments + reactions show up here (the feed passes them in as "footer") */}
-      {props.footer}
+      {footer}
     </View>
   );
 }
 
 // Draws one content block depending on its type
-function Block(props) {
-  const block = props.block;
-
-  let type = '';
-  if (block.content_type) {
-    type = block.content_type.type_name;
-  }
+function Block({ block }: { block: ContentBlock }) {
+  const type = block.content_type?.type_name;
+  const url = block.media_url;
 
   if (type === 'text') {
     return <Text style={styles.text}>{block.body}</Text>;
@@ -72,24 +60,19 @@ function Block(props) {
   if (type === 'photo') {
     return (
       <View>
-        <Image source={{ uri: block.media_url }} style={styles.photo} />
+        {url ? <Image source={{ uri: url }} style={styles.photo} /> : <Text style={styles.caption}>Photo unavailable</Text>}
         {block.body ? <Text style={styles.caption}>{block.body}</Text> : null}
       </View>
     );
   }
 
-  if (type === 'song') {
+  if (type === 'song' || type === 'link') {
+    const label = block.body || url || (type === 'song' ? 'Song' : 'Link');
+    const canOpen = url && /^https?:\/\//i.test(url);
     return (
-      <Pressable style={styles.linkBox} onPress={() => Linking.openURL(block.media_url)}>
-        <Text style={styles.linkTitle}>🎵 {block.body || 'Song'}</Text>
-      </Pressable>
-    );
-  }
-
-  if (type === 'link') {
-    return (
-      <Pressable style={styles.linkBox} onPress={() => Linking.openURL(block.media_url)}>
-        <Text style={styles.linkTitle}>🔗 {block.body || block.media_url}</Text>
+      <Pressable style={styles.linkBox} disabled={!canOpen}
+        onPress={() => { if (canOpen) void Linking.openURL(url).catch(() => {}); }}>
+        <Text style={styles.linkTitle}>{type === 'song' ? '🎵' : '🔗'} {label}</Text>
       </Pressable>
     );
   }

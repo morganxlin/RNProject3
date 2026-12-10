@@ -164,7 +164,7 @@ const SAMPLE_TIDBITS = [
     visibility: 'public', mood: 'Excited',
     users: { username: 'DT', display_name: 'Derry Thompson' },
     content: [
-      { position: 1, content_type: { type_name: 'Photo' }, body: 'Curry is back',
+      { position: 1, content_type: { type_name: 'photo' }, body: 'Curry is back',
         media_url: 'https://static01.nyt.com/athletic/uploads/wp/2026/12/08092813/GettyImages-2308767203-1024x683.jpg?width=1000&quality=70&auto=webp' },
       { position: 2, content_type: { type_name: 'text' }, body: 'Curry greatest PG of all time.', media_url:null },
     ],

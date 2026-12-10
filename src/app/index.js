@@ -160,7 +160,7 @@ const SAMPLE_TIDBITS = [
   },
 
   {
-    tidbit_id: 3, user_id: 2, title: 'NBA game', tidbit_date: '2026-12-08',
+    tidbit_id: 3, user_id: 2, title: 'Return Of A Star', tidbit_date: '2026-12-08',
     visibility: 'public', mood: 'Excited',
     users: { username: 'DT', display_name: 'Derry Thompson' },
     content: [

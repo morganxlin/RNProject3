@@ -1,5 +1,6 @@
 import { View, Text, Image, Pressable, Linking, StyleSheet } from 'react-native';
 
+import { embedUrl } from '@/lib/music-embed';
 import SongPlayer from './SongPlayer';
 import { provider, readSong } from '@/lib/music';
 import type { ContentBlock, Tidbit } from '@/lib/tidbits';
@@ -71,6 +72,16 @@ function Block({ block }: { block: ContentBlock }) {
   if (type === 'song' || type === 'link') {
     const song = type === 'song' ? readSong(block.body, url || '') : null;
     const label = song?.title || block.body || url || (type === 'song' ? 'Song' : 'Link');
+    const player = song && embedUrl(song.url);
+    if (player) {
+      return (
+        <View style={styles.linkBox}>
+          <Text style={styles.linkTitle}>{label}</Text>
+          <Text style={styles.caption}>{[song.artist, provider(song.url)].filter(Boolean).join(' · ')}</Text>
+          <SongPlayer key={player} src={player} />
+        </View>
+      );
+    }
     const canOpen = url && /^https?:\/\//i.test(url);
     return (
       <View><Pressable style={styles.linkBox} disabled={!canOpen}
@@ -79,7 +90,7 @@ function Block({ block }: { block: ContentBlock }) {
         {song && <Text>{provider(song.url)}{song.artist && ' · ' + song.artist}</Text>}
         <Text style={styles.linkTitle}>{type === 'song' ? '🎵' : '🔗'} {label}</Text>
       </Pressable>
-      {song && <SongPlayer url={song.url} />}
+
       </View>
     );
   }

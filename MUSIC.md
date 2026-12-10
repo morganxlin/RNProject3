@@ -14,6 +14,6 @@ Host music-host/apple-picker.html on an HTTPS origin you control. Register a Mus
 
 Set EXPO_PUBLIC_APPLE_PICKER_URL to the HTTPS picker URL. Add the exact web development callback to allowedReturns when needed. MusicKit JS manages Apple authorization in the system browser. Only selected track metadata returns to Tidbits. Disconnect in the picker when switching Apple accounts on a shared device. Library and recent-history access require an eligible Apple Music account. Library-only tracks without a shareable catalog link are skipped.
 
-Use a development build for native music authorization with the registered app scheme. Manual song links and the other Expo Go features remain available without provider configuration. Native playback opens the provider link. On web, Open player loads the official provider embed on demand. The provider controls playback availability.
+Use a development build for native music authorization with the registered app scheme. Manual song links and the other Expo Go features remain available without provider configuration. Supported Spotify and Apple Music links display an inline provider player on native and web. The provider controls playback and preview availability.
 
 Provider references: https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow and https://developer.apple.com/musickit/

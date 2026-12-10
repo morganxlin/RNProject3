@@ -90,3 +90,21 @@ export async function pickApple(): Promise<Song> {
   if (typeof song.title !== 'string' || typeof song.artist !== 'string' || provider(song.url)!=='Apple Music') throw Error('Invalid Apple Music song.');
   return { title: song.title, artist: song.artist, url: song.url, artwork: typeof song.artwork === 'string' && song.artwork.startsWith('https://') ? song.artwork : undefined };
 }
+
+type CatalogTrack = {
+  trackName?: string;
+  artistName?: string;
+  trackViewUrl?: string;
+  artworkUrl100?: string;
+};
+
+export async function searchCatalog(term: string): Promise<Song[]> {
+  const params = new URLSearchParams({ term: term.trim(), entity: 'song', limit: '20' });
+  const response = await fetch('https://itunes.apple.com/search?' + params);
+  if (!response.ok) throw Error('Song search is unavailable. Try again or paste a link.');
+  const { results } = await response.json() as { results: CatalogTrack[] };
+  return results.flatMap(track => {
+    if (!track.trackName || !track.trackViewUrl || provider(track.trackViewUrl) !== 'Apple Music') return [];
+    return [{ title: track.trackName, artist: track.artistName ?? '', url: track.trackViewUrl, artwork: track.artworkUrl100 }];
+  });
+}
